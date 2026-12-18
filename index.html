@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ActBridge</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div class="logo">ActBridge</div>
+    <nav aria-label="Main navigation">
+      <a href="#home">Home</a>
+      <a href="#activities">Activities</a>
+      <a href="#practices">Practices</a>
+      <a href="#progress">Progress</a>
+      <a href="#profile" id="navProfile">Profile</a>
+      <a href="#admin">Admin</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="view" id="home">
+      <section class="hero">
+        <h1>Bridge the gap between knowing and doing</h1>
+        <p>ActBridge helps you turn good intentions into small actions you can finish today.</p>
+        <a class="btn" href="#start">Find my two-minute task</a>
+        <a class="btn secondary" href="#signin" id="heroCta">Try the demo</a>
+      </section>
+
+      <section>
+        <h2>How it works</h2>
+        <ol>
+          <li><strong>Set a goal</strong><p>Write down what you know you should do.</p></li>
+          <li><strong>Break it down</strong><p>Choose one small step for today.</p></li>
+          <li><strong>Take action</strong><p>Complete it and track your progress.</p></li>
+        </ol>
+      </section>
+
+      <section class="links">
+        <h2>Explore</h2>
+        <a class="card" href="#activities"><h3>Activities</h3><p>Small actions to try.</p></a>
+        <a class="card" href="#practices"><h3>Practices</h3><p>Habits to repeat.</p></a>
+        <a class="card" href="#progress"><h3>Progress</h3><p>See how far you have come.</p></a>
+        <a class="card" href="#discover"><h3>Discovery activity</h3><p>Try a short distraction scenario.</p></a>
+      </section>
+    </div>
+
+    <div class="view" id="activities" hidden>
+      <a class="back" href="#home">&larr; Back to Home</a>
+      <h2>Activities</h2>
+      <p>Small actions to try today.</p>
+      <a class="card" href="#discover" style="margin-top:12px"><span class="tag activity">NEW</span><h3>Distraction discovery</h3><p>Make a choice, reflect, and get a practice that matches how you feel.</p></a>
+      <div class="field"><label for="activitiesArea">Improvement area</label><select id="activitiesArea" class="areaFilter"></select></div>
+      <div id="activitiesList" class="grid"></div>
+      <a class="btn secondary" href="#admin" data-new="activity">Add an activity</a>
+    </div>
+
+    <div class="view" id="practices" hidden>
+      <a class="back" href="#home">&larr; Back to Home</a>
+      <h2>Practices</h2>
+      <p>Habits to repeat.</p>
+      <div class="field"><label for="practicesArea">Improvement area</label><select id="practicesArea" class="areaFilter"></select></div>
+      <div id="practicesList" class="grid"></div>
+      <a class="btn secondary" href="#admin" data-new="practice">Add a practice</a>
+    </div>
+
+    <div class="view" id="progress" hidden>
+      <a class="back" href="#home">&larr; Back to Home</a>
+      <h2>Progress</h2>
+      <div class="stats">
+        <div class="stat"><b id="statTask">0</b>Two-minute tasks</div>
+        <div class="stat"><b id="statAct">0</b>Activities done</div>
+        <div class="stat"><b id="statPrac">0</b>Practices done</div>
+      </div>
+      <div class="grid">
+        <section class="panel"><h2>Last 7 days</h2><div class="bars" id="bars" style="width:100%"></div></section>
+        <section class="panel"><h2>Recent history</h2><div id="history" style="width:100%"></div></section>
+      </div>
+      <a class="btn" href="#start">Start a two-minute task</a>
+      <button class="btn secondary" type="button" id="clearBtn">Clear my progress</button>
+    </div>
+
+    <div class="view" id="start" hidden>
+      <a class="back" href="#home">&larr; Back to Home</a>
+      <h2>What’s getting in your way?</h2>
+      <p>Rate how often each one has happened this week. Or skip the check-in and choose an area below.</p>
+      <div class="grid" id="survey"></div>
+      <div class="focus">
+        <p class="error" id="surveyError" role="alert">Rate at least one as “Sometimes” or “Often”, or choose an area below.</p>
+        <button class="btn" type="button" id="surveyBtn">Suggest my task</button>
+        <div class="field"><label>Choose an area yourself</label><div class="choice" id="areaPick"></div></div>
+      </div>
+    </div>
+
+    <div class="view" id="task" hidden>
+      <div class="focus">
+        <a class="back" href="#start">&larr; Change area</a>
+        <section class="panel">
+          <span class="tag area" id="taskArea"></span>
+          <h2 id="taskTitle"></h2>
+          <p id="taskWhy"></p>
+          <div class="ring" id="ring"><span id="clock" role="timer">2:00</span></div>
+          <p id="timerMsg" role="status" style="text-align:center"></p>
+          <button class="btn" type="button" id="startBtn">Start</button>
+          <div class="row"><button class="btn secondary" type="button" id="pauseBtn">Pause</button><button class="btn secondary" type="button" id="resetTimerBtn">Reset</button></div>
+          <button class="btn" type="button" id="doneBtn">I completed this task</button>
+        </section>
+      </div>
+    </div>
+
+    <div class="view" id="discover" hidden>
+      <a class="back" href="#activities">&larr; Back to Activities</a>
+      <div class="focus">
+        <span class="demo-badge">SIMULATION</span>
+        <div class="notice" role="note">A short simulated scenario. No personal details are collected. Please do not enter any in the optional note.</div>
+        <div id="discoverBox" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="view" id="do" hidden>
+      <div class="focus" id="doBox"></div>
+    </div>
+
+    <div class="view" id="admin" hidden>
+      <a class="back" href="#home">&larr; Back to Home</a>
+      <span class="demo-badge">DEMO ADMIN</span>
+      <h2>Manage content</h2>
+      <p>Add or edit activities and practices. Changes are saved in this browser (temporary demo storage). Please do not enter real participant data.</p>
+
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+      <form class="panel" id="form" novalidate style="margin-top:12px">
+        <h2 id="formTitle">Add new content</h2>
+
+        <div class="field" id="fType">
+          <label for="type">Type <span class="req">*</span></label>
+          <select id="type">
+            <option value="">Choose a type&hellip;</option>
+            <option value="activity">Activity (one-off action)</option>
+            <option value="practice">Practice (repeatable habit)</option>
+          </select>
+          <div class="error">Please choose Activity or Practice.</div>
+        </div>
+
+        <div class="field">
+          <label for="area">Improvement area</label>
+          <select id="area"></select>
+        </div>
+
+        <div class="field" id="fTitle">
+          <label for="title">Title <span class="req">*</span></label>
+          <input type="text" id="title" maxlength="60" autocomplete="off" placeholder="e.g. Take a 5 minute walk">
+          <div class="error">Please enter a title.</div>
+        </div>
+
+        <div class="field" id="fDesc">
+          <label for="desc">Description <span class="req">*</span></label>
+          <textarea id="desc" maxlength="300" placeholder="What should the person do?"></textarea>
+          <div class="error">Please add a short description.</div>
+        </div>
+
+        <div class="field" id="fMins">
+          <label for="mins">Time needed (minutes)</label>
+          <input type="number" id="mins" min="1" max="240" inputmode="numeric" placeholder="e.g. 5">
+          <div class="error">Enter a number from 1 to 240, or leave blank.</div>
+        </div>
+
+        <div class="field" id="fFreq" hidden>
+          <label for="freq">How often (practices)</label>
+          <select id="freq">
+            <option value="Daily">Daily</option>
+            <option value="Weekdays">Weekdays</option>
+            <option value="Weekly">Weekly</option>
+          </select>
+        </div>
+
+        <button class="btn" type="submit" id="saveBtn">Save</button>
+        <button class="btn secondary" type="button" id="cancelBtn" hidden>Cancel editing</button>
+      </form>
+
+      <div id="savedCol">
+      <h2>Saved content</h2>
+      <div class="seg" role="group" aria-label="Filter saved content">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="activity" aria-pressed="false">Activities</button>
+        <button type="button" data-filter="practice" aria-pressed="false">Practices</button>
+      </div>
+      <div id="adminList"></div>
+      <button class="btn secondary" type="button" id="resetBtn">Reset to sample content</button>
+      </div>
+    </div>
+
+    <div class="view" id="signin" hidden>
+      <a class="back" href="#home">&larr; Back to Home</a>
+      <span class="demo-badge">DEMO ONLY</span>
+      <section class="panel">
+        <h2>Enter the demo</h2>
+        <p>This is a prototype. There are no real accounts and no password. Pick a nickname, or skip it.</p>
+        <div style="margin-top:16px">
+          <label for="nick">Nickname (optional)</label>
+          <input type="text" id="nick" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="e.g. Sunny">
+          <p class="hint">Please don&rsquo;t use your real name, email or phone number.</p>
+        </div>
+        <button class="btn" type="button" id="enterBtn">Enter demo</button>
+        <button class="btn secondary" type="button" id="guestBtn">Continue as Guest</button>
+      </section>
+    </div>
+
+    <div class="view" id="profile" hidden>
+      <a class="back" href="#home">&larr; Back to Home</a>
+      <div class="notice" role="note"><strong>Demo profile.</strong> This is a prototype. No real account exists.</div>
+      <section class="panel profile-card">
+        <div class="avatar" id="avatar" aria-hidden="true">?</div>
+        <h2 id="profName">Guest</h2>
+        <p>Demo participant</p>
+        <button class="btn secondary" type="button" id="signoutBtn">Sign out of demo</button>
+      </section>
+    </div>
+
+    <div class="view" id="profile-out" hidden>
+      <a class="back" href="#home">&larr; Back to Home</a>
+      <section class="placeholder">
+        <h2>Profile</h2>
+        <p>You haven&rsquo;t entered the demo yet.</p>
+        <a class="btn" href="#signin">Go to demo sign-in</a>
+      </section>
+    </div>
+  </main>
+
+  <footer>© 2026 ActBridge · Prototype demo<br><a class="footlink" href="#admin">Admin</a></footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
