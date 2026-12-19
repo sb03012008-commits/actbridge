@@ -117,3 +117,12 @@ button, select, input, textarea { font-size: 1rem; }
   #admin > #savedCol { grid-column: 2; grid-row: 6; }
   #profile, #profile-out, #signin { max-width: 560px; margin: 0 auto; }
 }
+
+/* ===== Task 3: reflection at the moment of choice ===== */
+.steps { margin-bottom: 8px; font-size: .75rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #5eead4; }
+.choice.stack button:active { transform: scale(.99); }
+@media (max-width: 480px) {
+  .focus .panel { padding: 16px; }
+  .focus .row { flex-direction: column; }
+  .focus textarea { min-height: 80px; }
+}
