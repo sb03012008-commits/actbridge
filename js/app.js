@@ -78,6 +78,18 @@ function initContent() {
   var OLD_AREAS = { s1: 'focus', s2: 'starting', s3: 'habits', s4: 'consistency' };
   SAMPLE.forEach(function (i) { i.area = OLD_AREAS[i.id]; });
   SAMPLE = SAMPLE.concat(ADDED);
+  // Guided practices: same content structure as other items, plus purpose, steps and followup
+  var GUIDED = [
+    { id: 'g-breathing', type: 'practice', area: 'distraction', title: 'Short breathing pause', desc: 'A brief pause to notice your breathing.', mins: 1, freq: 'Daily',
+      purpose: 'Take a short break and notice how you are right now.',
+      steps: ['Sit or stand in a way that feels comfortable.', 'Breathe in gently, without forcing it.', 'Breathe out slowly.', 'Repeat a few times at your own pace.'],
+      followup: 'What do you notice right now?' },
+    { id: 'g-phone', type: 'practice', area: 'distraction', title: 'Phone-use reflection', desc: 'Look back at one time you picked up your phone.', mins: 2, freq: 'Daily',
+      purpose: 'Notice how and why you use your phone, without judging yourself.',
+      steps: ['Think of the last time you picked up your phone.', 'What were you looking for or doing?', 'Notice how you felt afterwards.', 'Choose one small thing you would like to do next.'],
+      followup: 'Is there a time today you would like to be phone-free?' }
+  ];
+  SAMPLE = SAMPLE.concat(GUIDED);
   var items = load();
   var editingId = null, filter = 'all', pendingDelete = null, toastTimer = null;
 
@@ -96,13 +108,18 @@ function initContent() {
           localStorage.setItem(KEY, JSON.stringify(d));
           localStorage.setItem('actbridge.seeded.v2', '1');
         }
+        if (!localStorage.getItem('actbridge.seeded.v3')) {
+          GUIDED.forEach(function (n) { if (!d.some(function (x) { return x.id === n.id; })) d.push(clone(n)); });
+          localStorage.setItem(KEY, JSON.stringify(d));
+          localStorage.setItem('actbridge.seeded.v3', '1');
+        }
         return d;
       } }
     } catch (e) {}
     return clone(SAMPLE);
   }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(items)); localStorage.setItem('actbridge.seeded.v2', '1'); return true; }
+    try { localStorage.setItem(KEY, JSON.stringify(items)); localStorage.setItem('actbridge.seeded.v2', '1'); localStorage.setItem('actbridge.seeded.v3', '1'); return true; }
     catch (e) { return false; }
   }
 
@@ -157,6 +174,7 @@ function initContent() {
       var e = document.createElement('div'); e.className = 'empty'; e.textContent = emptyMsg;
       el.appendChild(e); return;
     }
+    list.sort(function (x, y) { return (y.steps ? 1 : 0) - (x.steps ? 1 : 0); });
     list.forEach(function (i) { el.appendChild(card(i, false)); });
   }
 
@@ -232,7 +250,7 @@ function initContent() {
     var rec = { area: $('area').value, type: type, title: title, desc: desc, mins: mins === '' ? '' : Math.round(mins), freq: type === 'practice' ? $('freq').value : '' };
     var wasEdit = !!editingId;
     if (wasEdit) {
-      items = items.map(function (x) { return x.id === editingId ? Object.assign({ id: x.id }, rec) : x; });
+      items = items.map(function (x) { return x.id === editingId ? Object.assign({}, x, rec) : x; });
     } else {
       rec.id = 'i' + Date.now() + Math.floor(Math.random() * 1000);
       items.push(rec);
@@ -370,6 +388,7 @@ function initContent() {
     var it = items.filter(function (x) { return x.id === id; })[0];
     if (!it) return;
     currentItem = it; current = area(it.area) || current;
+    if (it.steps && it.type === 'practice') { guided(it); return; }
     var p = panel();
     p.appendChild(make('span', 'tag ' + it.type, it.type.toUpperCase()));
     p.appendChild(make('h2', '', it.title)); p.appendChild(make('p', '', it.desc));
@@ -385,6 +404,41 @@ function initContent() {
       var a = make('a', 'btn', 'Try a two-minute task'); a.href = current ? '#task' : '#start'; p.appendChild(a);
     }));
     if (location.hash === '#do') window.scrollTo(0, 0); else location.hash = '#do';
+  }
+
+  // guided practice: intro -> one step at a time -> finish. Skip or Stop records nothing.
+  function guided(it) {
+    function screen(title) {
+      var p = panel(); p.appendChild(make('span', 'tag practice', 'PRACTICE'));
+      var h = make('h2', '', title); h.tabIndex = -1; p.appendChild(h);
+      window.scrollTo(0, 0); h.focus({ preventScroll: true }); return p;
+    }
+    function leave() { currentItem = null; location.hash = '#practices'; }
+    function step(n) {
+      var p = screen(it.title);
+      p.appendChild(make('p', 'meta', 'Step ' + (n + 1) + ' of ' + it.steps.length));
+      p.appendChild(make('p', '', it.steps[n]));
+      var last = n === it.steps.length - 1;
+      p.appendChild(btn(last ? 'Finish' : 'Next', 'btn', function () { if (last) finish(); else step(n + 1); }));
+      p.appendChild(btn('Stop', 'btn secondary', leave));
+    }
+    function finish() {
+      var r = record('practice', it.title), p = screen('Practice finished');
+      if (!r.ok) p.appendChild(make('p', 'notice', 'This browser blocked saving, so progress will be lost on reload.'));
+      p.appendChild(make('p', '', 'Optional: ' + it.followup));
+      var note = make('textarea'); note.maxLength = 200; note.placeholder = 'No personal details';
+      note.setAttribute('aria-label', it.followup); p.appendChild(note);
+      p.appendChild(btn('Save and see progress', 'btn', function () {
+        r.entry.note = note.value.trim(); storeLog(); renderProgress(); currentItem = null; location.hash = '#progress';
+      }));
+      p.appendChild(btn('Skip', 'btn secondary', function () { currentItem = null; location.hash = '#progress'; }));
+    }
+    var p = screen(it.title);
+    p.appendChild(make('p', '', it.purpose));
+    p.appendChild(make('p', 'meta', 'About ' + it.mins + ' min \u00b7 ' + it.steps.length + ' steps'));
+    p.appendChild(btn('Start', 'btn', function () { step(0); }));
+    p.appendChild(btn('Skip', 'btn secondary', leave));
+    if (location.hash !== '#do') location.hash = '#do';
   }
 
   function renderProgress() {
