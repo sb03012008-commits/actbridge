@@ -1,160 +1,177 @@
-/* ActBridge Quiz module
-   Load after activities.js. Requires #quiz-feature-root.
-*/
+// Situation-based Reflection Check (strictly inside Activities -> Reflection Activities,
+// NEVER inside Games / Play & Explore). Adapted from ActBridge's core growth concepts.
+// Uses shared helpers from window.ActBridge and saves to actbridge.log.v1 as kind: 'quiz'.
 (function () {
-  "use strict";
+  var A = window.ActBridge;
+  if (!A) return;
+  var make = A.make, btn = A.btn;
+  function $(id) { return document.getElementById(id); }
 
-  const questions = [
+  var QUESTIONS = [
     {
-      prompt: "You have a large task due later this week. What is the most useful first move?",
+      area: 'starting',
+      prompt: 'You have a large assignment due later this week. What is the most useful first move?',
       options: [
-        "Break it into a small action you can begin now.",
-        "Keep thinking about the whole task without starting.",
-        "Wait until the deadline feels close."
+        'Break it into one 2-minute step you can begin right now.',
+        'Keep thinking about the whole task until you feel ready.',
+        'Wait until the deadline feels urgent.'
       ],
-      answer: 0,
-      explanation: "A small, clear first action makes the task easier to begin."
+      best: 0,
+      feedback: 'Action usually comes before motivation. A tiny, clear first step removes the friction of starting.'
     },
     {
-      prompt: "You notice that notifications interrupt your work. What should you do first?",
+      area: 'distraction',
+      prompt: 'Notifications keep pulling you away mid-study. What helps most first?',
       options: [
-        "Identify the interruption and reduce it during one work period.",
-        "Add more tasks so you stay busy.",
-        "Assume you cannot improve your focus."
+        'Identify the trigger and silence or move the phone for one block.',
+        'Promise yourself to try harder while leaving alerts on.',
+        'Assume you just lack willpower.'
       ],
-      answer: 0,
-      explanation: "Noticing and changing a specific trigger is more useful than judging yourself."
+      best: 0,
+      feedback: 'Changing your environment beats fighting temptation with willpower every few minutes.'
     },
     {
-      prompt: "You missed a planned practice yesterday. What is a constructive response?",
+      area: 'consistency',
+      prompt: 'You missed a planned habit yesterday. What is the most constructive response?',
       options: [
-        "Restart with a realistic step today.",
-        "Give up on the plan completely.",
-        "Try to do every missed task at once."
+        'Restart with one realistic step today.',
+        'Give up on the plan for the rest of the week.',
+        'Double up and try to do everything you missed at once.'
       ],
-      answer: 0,
-      explanation: "A realistic restart helps turn an intention into action again."
+      best: 0,
+      feedback: 'Consistency grows from coming back quickly without needing a perfect streak.'
     },
     {
-      prompt: "A plan is repeatedly not working because it does not fit your schedule. What should you change?",
+      area: 'time',
+      prompt: 'Your study schedule keeps failing because it doesn’t fit your real energy. What should change?',
       options: [
-        "Adjust the timing to a realistic available period.",
-        "Keep the same plan regardless of your schedule.",
-        "Add more tasks to the same time slot."
+        'Shift the hard task to a realistic peak-energy window.',
+        'Keep copying the same strict schedule again.',
+        'Pack even more tasks into the evening slot.'
       ],
-      answer: 0,
-      explanation: "A useful plan must fit the time and conditions you actually have."
+      best: 0,
+      feedback: 'A useful plan fits the time and energy you actually have, not an idealised day.'
     },
     {
-      prompt: "After completing a small task, what is a helpful next step?",
+      area: 'focus',
+      prompt: 'After finishing one small step, what helps carry momentum forward?',
       options: [
-        "Notice what helped and choose the next manageable action.",
-        "Ignore what happened and make a much larger plan.",
-        "Assume every future task will be easy."
+        'Notice what helped and choose the next manageable step.',
+        'Jump straight into a massive 4-hour session.',
+        'Ignore the win and move on immediately.'
       ],
-      answer: 0,
-      explanation: "Reviewing what worked helps you make the next step more practical."
+      best: 0,
+      feedback: 'Brief reflection reinforces what worked so repeating it feels easier next time.'
     }
   ];
 
-  function make(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
+  function openQuiz() {
+    var box = $('quizBox');
+    if (!box) return;
+    var idx = 0, score = 0, answered = false, areaHits = {};
 
-  function init() {
-    const root = document.getElementById("quiz-feature-root");
-    if (!root) return;
-    renderIntro(root);
-  }
+    function draw() {
+      box.textContent = '';
+      var p = make('section', 'panel');
+      var q = QUESTIONS[idx];
+      var row = make('div', 'badge-row');
+      row.appendChild(make('span', 'tag awareness', 'REFLECTION CHECK'));
+      row.appendChild(make('span', 'tag area', 'Question ' + (idx + 1) + ' of ' + QUESTIONS.length));
+      p.appendChild(row);
 
-  function renderIntro(root) {
-    root.replaceChildren();
-    const panel = make("section", "ab-panel");
-    panel.append(make("p", "ab-eyebrow", "ACTBRIDGE / QUIZ"));
-    panel.append(make("h2", "ab-title", "Everyday decision quiz"));
-    panel.append(make("p", "ab-copy", "Answer five short situations and see your score with explanations."));
-    const start = make("button", "ab-button", "Start quiz");
-    start.type = "button";
-    start.addEventListener("click", () => runQuiz(root));
-    panel.append(start);
-    root.append(panel);
-  }
+      var prog = make('div', 'quiz-progress');
+      var fill = make('i');
+      fill.style.width = ((idx / QUESTIONS.length) * 100) + '%';
+      prog.appendChild(fill);
+      p.appendChild(prog);
 
-  function runQuiz(root) {
-    let index = 0;
-    let score = 0;
+      p.appendChild(make('h2', '', q.prompt));
+      var opts = make('div', 'choice stack');
+      opts.style.marginTop = '14px';
+      var fb = make('div', 'quiz-feedback'); fb.hidden = true;
+      var nextBtn = btn(idx === QUESTIONS.length - 1 ? 'See summary & reflect' : 'Next question', 'btn', function () {
+        if (idx < QUESTIONS.length - 1) { idx++; answered = false; draw(); }
+        else showSummary();
+      });
+      nextBtn.hidden = true;
 
-    function showQuestion() {
-      const q = questions[index];
-      root.replaceChildren();
-      const panel = make("section", "ab-panel");
-      panel.append(make("p", "ab-eyebrow", "QUESTION " + (index + 1) + " OF " + questions.length));
-      panel.append(make("h3", "ab-title", q.prompt));
-
-      const choices = make("div", "ab-choice-list");
-      const feedback = make("p", "ab-feedback");
-      feedback.setAttribute("aria-live", "polite");
-      const next = make("button", "ab-button", index === questions.length - 1 ? "See results" : "Next question");
-      next.type = "button";
-      next.hidden = true;
-
-      q.options.forEach((option, optionIndex) => {
-        const button = make("button", "ab-choice", option);
-        button.type = "button";
-        button.addEventListener("click", () => {
-          choices.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-          const correct = optionIndex === q.answer;
-          if (correct) score += 1;
-          feedback.textContent = (correct ? "That's right. " : "Not quite. ") + q.explanation;
-          button.classList.add(correct ? "is-correct" : "is-selected");
-          choices.children[q.answer].classList.add("is-correct");
-          next.hidden = false;
+      q.options.forEach(function (optText, oi) {
+        var b = btn(optText, '', function () {
+          if (answered) return;
+          answered = true;
+          var correct = oi === q.best;
+          if (correct) score++;
+          else areaHits[q.area] = (areaHits[q.area] || 0) + 1;
+          Array.prototype.forEach.call(opts.children, function (c, ci) {
+            c.disabled = true;
+            if (ci === q.best) c.classList.add('is-correct');
+            else if (ci === oi && !correct) c.classList.add('is-wrong');
+          });
+          fb.className = 'quiz-feedback' + (correct ? '' : ' warn');
+          fb.textContent = (correct ? 'Spot on. ' : 'Worth noticing: ') + q.feedback;
+          fb.hidden = false;
+          nextBtn.hidden = false;
         });
-        choices.append(button);
+        opts.appendChild(b);
       });
 
-      next.addEventListener("click", () => {
-        index += 1;
-        if (index < questions.length) showQuestion();
-        else showResults();
-      });
-
-      panel.append(choices, feedback, next);
-      root.append(panel);
+      p.appendChild(opts);
+      p.appendChild(fb);
+      p.appendChild(nextBtn);
+      box.appendChild(p);
     }
 
-    function showResults() {
-      root.replaceChildren();
-      const panel = make("section", "ab-panel");
-      panel.append(make("p", "ab-eyebrow", "QUIZ COMPLETE"));
-      panel.append(make("h2", "ab-title", "Your score: " + score + " / " + questions.length));
-      panel.append(make("p", "ab-copy", score >= 4
-        ? "You recognised several practical ways to turn intentions into action."
-        : "Review the explanations and choose one small idea to practise."));
-      if (window.ActBridgeProgress) {
-        window.ActBridgeProgress.record({
-          feature: "quiz",
-          itemId: "everyday-decisions",
-          title: "Everyday decision quiz",
-          score,
-          total: questions.length,
-          detail: "Completed all quiz questions"
-        });
+    function showSummary() {
+      box.textContent = '';
+      var p = make('section', 'panel accent');
+      p.appendChild(make('span', 'tag awareness', 'CHECK COMPLETE'));
+      p.appendChild(make('h2', '', 'You aligned on ' + score + ' of ' + QUESTIONS.length + ' situations'));
+      var focusArea = Object.keys(areaHits)[0] || 'starting';
+      p.appendChild(make('p', '', score === QUESTIONS.length
+        ? 'You already spot the patterns that close the knowing-doing gap. Now turn one insight into action.'
+        : 'Great self-awareness check! Notice which situation surprised you most and try its matched practice below.'));
+
+      var wrap = make('label', 'field', 'Quick reflection: Which habit could help you most this week?');
+      var ta = make('textarea'); ta.maxLength = 200; ta.placeholder = 'Optional note (no personal details)';
+      wrap.appendChild(ta); p.appendChild(wrap);
+
+      p.appendChild(btn('Save result & see practice', 'btn', function () {
+        var r = A.record('quiz', 'Situation Reflection Check', focusArea);
+        r.entry.choice = score + '/' + QUESTIONS.length + ' aligned';
+        r.entry.note = ta.value.trim();
+        A.storeLog();
+        A.renderProgress();
+        if (A.refreshDashboard) A.refreshDashboard();
+        showDone(focusArea);
+      }));
+      box.appendChild(p);
+    }
+
+    function showDone(areaKey) {
+      box.textContent = '';
+      var p = make('section', 'panel');
+      p.appendChild(make('h2', 'act-done-head', 'Saved to your Progress!'));
+      var prac = A.practiceCard(areaKey, 'Suggested practice based on your check:');
+      if (prac) {
+        var slot = make('div', 'act-practice-slot');
+        slot.appendChild(prac);
+        p.appendChild(slot);
       }
-      const retry = make("button", "ab-button", "Try again");
-      retry.type = "button";
-      retry.addEventListener("click", () => runQuiz(root));
-      panel.append(retry);
-      root.append(panel);
+      var see = make('a', 'btn', 'View analytics');
+      see.href = '#progress';
+      p.appendChild(see);
+      p.appendChild(btn('Retake check', 'btn secondary', function () { idx = 0; score = 0; answered = false; areaHits = {}; draw(); }));
+      box.appendChild(p);
     }
 
-    showQuestion();
+    draw();
   }
 
-  window.ActBridgeQuiz = { init, start: runQuiz };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  var prev = window.onView;
+  window.onView = function (view) {
+    if (prev) prev(view);
+    if (view === 'quiz') openQuiz();
+  };
+
+  window.ActBridgeQuiz = { render: function () {}, open: openQuiz };
 })();
